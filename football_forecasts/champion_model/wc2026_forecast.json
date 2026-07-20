@@ -3,7 +3,7 @@
   "tournament": "World Cup 2026",
   "what_this_is": "A DERIVED artifact: per-team opponent-adjusted attack/defence ratings and the real Round-of-32 bracket. It is NOT raw match data — it is the model's own group-stage output, bundled so the bracket Monte-Carlo is reproducible in this folder.",
   "source": "Live Opta MA3DP feed, processed by the production deployment of THIS model (group_stage_summary/aggregate). WC 2026 is not in StatsBomb open data, and the raw feed is proprietary, so — unlike the four backtests — the ratings cannot be recomputed from shipped events.",
-  "model": "Identical blend + leave-one-out opponent-adjustment + empirical-Bayes shrink as model.py (attack 0.55 goals / 0.25 xG / 0.20 threat; defence 0.40 goals / 0.60 xG). A live feed has no freeze-frame geometry, so xG here is the model's OWN xG — the §2 'student' regime, not StatsBomb xG.",
+  "model": "Identical blend + leave-one-out opponent-adjustment + empirical-Bayes shrink as model.py (attack 0.55 goals / 0.25 xG / 0.20 threat; defence 0.40 goals / 0.60 xG). A live feed has no freeze-frame geometry, so xG here is the model's OWN xG — the 'student' regime, not StatsBomb xG.",
   "sims": 20000,
   "seed": 0
  },
