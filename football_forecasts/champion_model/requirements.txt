@@ -1,0 +1,14 @@
+# The bundled weights (threat_gbm.pkl, xg_student.pkl) were pickled with
+# scikit-learn 1.8.0 / numpy 2.4 under Python 3.13 — the environment the notebook is
+# baked in. Loading them needs numpy>=2.0 (numpy 1.x cannot unpickle the RNG state) and
+# a scikit-learn that can read a 1.8 pickle. If your versions can't load the bundled
+# weights, regenerate them with train_threat_gbm.py / train_student_xg.py.
+numpy>=2.0
+pandas>=2.0
+scikit-learn>=1.8        # categorical_features="from_dtype" needs >=1.4; the bundled GBM was trained on 1.8.0
+joblib>=1.3
+# for the notebook only:
+notebook>=6.5
+nbformat>=5.9
+nbconvert>=7.0
+ipykernel>=6.0

@@ -1,0 +1,310 @@
+{
+ "meta": {
+  "tournament": "World Cup 2026",
+  "what_this_is": "A DERIVED artifact: per-team opponent-adjusted attack/defence ratings and the real Round-of-32 bracket. It is NOT raw match data — it is the model's own group-stage output, bundled so the bracket Monte-Carlo is reproducible in this folder.",
+  "source": "Live Opta MA3DP feed, processed by the production deployment of THIS model (group_stage_summary/aggregate). WC 2026 is not in StatsBomb open data, and the raw feed is proprietary, so — unlike the four backtests — the ratings cannot be recomputed from shipped events.",
+  "model": "Identical blend + leave-one-out opponent-adjustment + empirical-Bayes shrink as model.py (attack 0.55 goals / 0.25 xG / 0.20 threat; defence 0.40 goals / 0.60 xG). A live feed has no freeze-frame geometry, so xG here is the model's OWN xG — the §2 'student' regime, not StatsBomb xG.",
+  "sims": 20000,
+  "seed": 0
+ },
+ "avg_goals": 1.375,
+ "teams": [
+  {
+   "team": "Algeria",
+   "group": "J3",
+   "attack": 0.9524,
+   "defense_weakness": 1.4167
+  },
+  {
+   "team": "Argentina",
+   "group": "J1",
+   "attack": 1.2291,
+   "defense_weakness": 0.6637
+  },
+  {
+   "team": "Australia",
+   "group": "D2",
+   "attack": 0.652,
+   "defense_weakness": 0.9183
+  },
+  {
+   "team": "Austria",
+   "group": "J2",
+   "attack": 0.9628,
+   "defense_weakness": 1.3351
+  },
+  {
+   "team": "Belgium",
+   "group": "G1",
+   "attack": 1.127,
+   "defense_weakness": 0.8614
+  },
+  {
+   "team": "Bosnia & Herzegovina",
+   "group": "B3",
+   "attack": 0.8272,
+   "defense_weakness": 1.3513
+  },
+  {
+   "team": "Brazil",
+   "group": "C1",
+   "attack": 1.0173,
+   "defense_weakness": 0.7633
+  },
+  {
+   "team": "Canada",
+   "group": "B2",
+   "attack": 1.0969,
+   "defense_weakness": 0.8642
+  },
+  {
+   "team": "Cape Verde",
+   "group": "H2",
+   "attack": 0.7056,
+   "defense_weakness": 1.0291
+  },
+  {
+   "team": "Colombia",
+   "group": "K1",
+   "attack": 1.0006,
+   "defense_weakness": 0.8849
+  },
+  {
+   "team": "Cote d'Ivoire",
+   "group": "E2",
+   "attack": 0.8763,
+   "defense_weakness": 0.8556
+  },
+  {
+   "team": "Croatia",
+   "group": "L2",
+   "attack": 1.029,
+   "defense_weakness": 1.136
+  },
+  {
+   "team": "DR Congo",
+   "group": "K3",
+   "attack": 0.623,
+   "defense_weakness": 0.8792
+  },
+  {
+   "team": "Ecuador",
+   "group": "E3",
+   "attack": 0.8788,
+   "defense_weakness": 0.8322
+  },
+  {
+   "team": "Egypt",
+   "group": "G2",
+   "attack": 0.9285,
+   "defense_weakness": 1.1017
+  },
+  {
+   "team": "England",
+   "group": "L1",
+   "attack": 1.2697,
+   "defense_weakness": 0.8507
+  },
+  {
+   "team": "France",
+   "group": "I1",
+   "attack": 1.2929,
+   "defense_weakness": 0.6531
+  },
+  {
+   "team": "Germany",
+   "group": "E1",
+   "attack": 1.0734,
+   "defense_weakness": 1.1726
+  },
+  {
+   "team": "Ghana",
+   "group": "L3",
+   "attack": 0.596,
+   "defense_weakness": 0.8762
+  },
+  {
+   "team": "Japan",
+   "group": "F2",
+   "attack": 0.8552,
+   "defense_weakness": 0.7135
+  },
+  {
+   "team": "Mexico",
+   "group": "A1",
+   "attack": 1.0226,
+   "defense_weakness": 0.5578
+  },
+  {
+   "team": "Morocco",
+   "group": "C2",
+   "attack": 1.0188,
+   "defense_weakness": 0.8861
+  },
+  {
+   "team": "Netherlands",
+   "group": "F1",
+   "attack": 1.6846,
+   "defense_weakness": 1.3019
+  },
+  {
+   "team": "Norway",
+   "group": "I2",
+   "attack": 1.1255,
+   "defense_weakness": 1.7446
+  },
+  {
+   "team": "Paraguay",
+   "group": "D3",
+   "attack": 0.6011,
+   "defense_weakness": 1.2559
+  },
+  {
+   "team": "Portugal",
+   "group": "K2",
+   "attack": 1.0963,
+   "defense_weakness": 0.8818
+  },
+  {
+   "team": "Senegal",
+   "group": "I3",
+   "attack": 0.9685,
+   "defense_weakness": 1.1624
+  },
+  {
+   "team": "South Africa",
+   "group": "A2",
+   "attack": 0.6038,
+   "defense_weakness": 1.1627
+  },
+  {
+   "team": "Spain",
+   "group": "H1",
+   "attack": 1.2116,
+   "defense_weakness": 0.3986
+  },
+  {
+   "team": "Sweden",
+   "group": "F3",
+   "attack": 0.8596,
+   "defense_weakness": 1.3469
+  },
+  {
+   "team": "Switzerland",
+   "group": "B1",
+   "attack": 1.2407,
+   "defense_weakness": 0.9475
+  },
+  {
+   "team": "USA",
+   "group": "D1",
+   "attack": 1.5315,
+   "defense_weakness": 1.2182
+  }
+ ],
+ "bracket": [
+  [
+   "Germany",
+   "Paraguay"
+  ],
+  [
+   "France",
+   "Sweden"
+  ],
+  [
+   "South Africa",
+   "Canada"
+  ],
+  [
+   "Netherlands",
+   "Morocco"
+  ],
+  [
+   "Portugal",
+   "Croatia"
+  ],
+  [
+   "Spain",
+   "Austria"
+  ],
+  [
+   "USA",
+   "Bosnia & Herzegovina"
+  ],
+  [
+   "Belgium",
+   "Senegal"
+  ],
+  [
+   "Brazil",
+   "Japan"
+  ],
+  [
+   "Cote d'Ivoire",
+   "Norway"
+  ],
+  [
+   "Mexico",
+   "Ecuador"
+  ],
+  [
+   "England",
+   "DR Congo"
+  ],
+  [
+   "Argentina",
+   "Cape Verde"
+  ],
+  [
+   "Switzerland",
+   "Algeria"
+  ],
+  [
+   "Colombia",
+   "Ghana"
+  ],
+  [
+   "Australia",
+   "Egypt"
+  ]
+ ],
+ "actual_result": {
+  "champion": "Spain",
+  "runner_up": "Argentina",
+  "note": "The final was Spain vs Argentina (Spain champion, Argentina runner-up); it follows that France — the model's #2 by champion probability — did not reach the final. Only champion + runner-up are asserted here."
+ },
+ "_deployed_champion_probs": {
+  "Spain": 0.2659,
+  "France": 0.1383,
+  "Argentina": 0.1124,
+  "Mexico": 0.0786,
+  "England": 0.0495,
+  "Switzerland": 0.0407,
+  "Canada": 0.0335,
+  "Brazil": 0.0335,
+  "Belgium": 0.0312,
+  "USA": 0.029,
+  "Colombia": 0.0268,
+  "Netherlands": 0.0259,
+  "Japan": 0.0234,
+  "Portugal": 0.0202,
+  "Cote d'Ivoire": 0.0177,
+  "Morocco": 0.0174,
+  "Ecuador": 0.0114,
+  "Germany": 0.0092,
+  "Egypt": 0.0073,
+  "Croatia": 0.0047,
+  "Australia": 0.0046,
+  "Ghana": 0.0045,
+  "Senegal": 0.0039,
+  "DR Congo": 0.0028,
+  "Cape Verde": 0.0019,
+  "Algeria": 0.0013,
+  "Austria": 0.0011,
+  "Sweden": 0.0009,
+  "Bosnia & Herzegovina": 0.0008,
+  "Norway": 0.0007,
+  "South Africa": 0.0006,
+  "Paraguay": 0.0003
+ }
+}

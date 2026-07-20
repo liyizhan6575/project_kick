@@ -14,3 +14,5 @@ __pycache__/
 *.pkl
 !football_metrics/model_utils/*.pkl
 !football_metrics/model_utils/*.npy
+# bundled champion-model weights (leak-free: trained with backtests held out)
+!football_forecasts/champion_model/*.pkl
