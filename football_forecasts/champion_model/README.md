@@ -55,7 +55,9 @@ never meet. We form attack / defense-weakness multipliers from a goals-led blend
 mean by **empirical Bayes** (data-derived, so noisy 3-game metrics collapse and well-measured ones don't; no
 hand-set shrink constant), and add a small bounded goal-difference-consistency tweak. Each match is two
 independent Poisson draws (`λ = avg_goals · attack · opp_defWeak`), draws go to extra time (`λ/3`) then 50/50 penalties;
-we fold the real bracket 20 000 times. Confidence bands come from bootstrapping each team's three games.
+we fold the **real** bracket 20 000 times — the actual first-round ties and the actual tree, rebuilt from the
+tournament's own fixtures, so the draw a team got is part of the forecast rather than an afterthought.
+Confidence bands come from bootstrapping each team's three games.
 
 ## Honesty / scope
 
