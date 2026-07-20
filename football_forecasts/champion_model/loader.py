@@ -1,4 +1,4 @@
-"""StatsBomb open-data events -> normalized on-ball signals (the input the threat pipeline consumes).
+"""StatsBomb open-data events -> normalised on-ball signals (the input the threat pipeline consumes).
 
 One event file -> {"signals": [...], "home_id", "away_id"}. Coordinates are scaled to [0,1]
 (StatsBomb pitch is 120x80). Carries are dropped here and re-inferred downstream (spadl.add_inferred_carries)
@@ -20,6 +20,10 @@ FEED FACTS worth knowing before you plot or featurize:
     defaults to its start. Anything drawing actions as arrows must handle that or render nothing.
   * The set-piece qualifiers `spadl.DELIVERY_QUALS` keys on (5/6/107/124/279) are Opta-only and never
     set here, so `is_delivery` is always False and `phase_origin` always "open_play" on this feed.
+  * Own goals arrive as a dedicated `Own Goal Against` event on the CONCEDING team (its location sits
+    at that team's own goal, x ~ 0-20 in their attacking frame). We map it to a goal row with
+    `is_own_goal=True` so `spadl.generate_labels` credits the k-action label to the opponent and the
+    goal absorbs label windows like any other; the mirror `Own Goal For` is skipped (double-count).
 """
 from __future__ import annotations
 
@@ -31,7 +35,9 @@ _TYPE = {"Pass": 1, "Dribble": 3, "Ball Recovery": 49, "Interception": 8, "Clear
 
 # StatsBomb files tackles and aerials as `Duel` events with a sub-type, so they need unpacking rather
 # than a flat name lookup. Opta exposes both, so including them keeps feed parity.
-_TACKLE_WON = {"Won", "Success In Play", "Success Out"}
+# The two sets are identical on purpose: both event types share StatsBomb's duel-outcome vocabulary.
+# (Bare "Success" never occurs in the open data for either, but it is in StatsBomb's spec.)
+_TACKLE_WON = {"Won", "Success", "Success In Play", "Success Out"}
 _INTERCEPTION_WON = {"Won", "Success", "Success In Play", "Success Out"}
 
 
@@ -80,6 +86,14 @@ def load_statsbomb(path) -> dict:
             sig["is_penalty"] = (sh.get("type") or {}).get("name") == "Penalty"
             if el and len(el) >= 2:
                 sig["end_x"] = el[0] / 120.0; sig["end_y"] = el[1] / 80.0
+        elif tn == "Own Goal Against":
+            # The conceding team's event, located at their own goal. Emitted as a goal row with
+            # is_own_goal=True: generate_labels credits the goal to the OPPONENT and the window
+            # absorbs at it. ("Own Goal For" is the benefiting team's mirror — skipped, or the
+            # same goal would be counted twice.)
+            sig["type_id"] = 16
+            sig["signal_type"] = "GOAL_CONFIRMED"
+            sig["is_own_goal"] = True
         elif tn == "Carry":
             continue                                             # carries re-inferred downstream (feed-independent)
         elif tn == "Dribble":
@@ -95,12 +109,12 @@ def load_statsbomb(path) -> dict:
                 sig["type_id"] = 44                                  # SPADL 'aerial'
                 sig["outcome"] = 0        # StatsBomb logs only the LOSER of an aerial ("Aerial Lost")
             else:
-                continue                                             # 50/50s and other duel flavours
+                continue          # future-proofing: the open data has only Tackle / Aerial Lost sub-types
         elif tn in _TYPE:
             sig["type_id"] = _TYPE[tn]
             # Success/failure where StatsBomb actually records it. Blanket outcome=1 was wrong for
-            # interceptions (34% are Lost In Play / Lost Out) and ball recoveries (8.5% carry
-            # recovery_failure); miscontrol and dispossessed are failures by definition.
+            # interceptions (38% of the open data's are Lost In Play / Lost Out) and ball recoveries
+            # (7.6% carry recovery_failure); miscontrol and dispossessed are failures by definition.
             if tn == "Interception":
                 sig["outcome"] = int((e.get("interception") or {}).get("outcome", {}).get("name")
                                      in _INTERCEPTION_WON)

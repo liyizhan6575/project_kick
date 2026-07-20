@@ -1,6 +1,6 @@
 """Hand-crafted features for the threat GBM.
 
-Featurizes labeled SPADL rows into a model matrix. Richer than location-only xT:
+Featurizes labelled SPADL rows into a model matrix. Richer than location-only xT:
 adds action type, set-piece phase, mechanics flags, action displacement, and cheap
 sequence/tempo lags. Featurize PER MATCH then concat (lags must not cross match boundaries).
 """
@@ -15,10 +15,10 @@ NUM_FEATURES = [
     "is_cross", "is_through", "is_long", "is_delivery",
     "opp_def_recency", "opp_def_dist",          # event-only defender-pressure proxies
     # Did the action come off? Without it the model saw WHERE a pass ended but not whether anyone
-    # received it. Adding it was worth +0.0158 AUC on a 970k-action held-out set — nearly twice what
-    # going from 500 to 3150 training matches bought (+0.0088) — and it ranks 3rd of 27 by permutation
-    # importance, behind only the two end-location features. NaN for shots (~1.7%); the GBM splits on
-    # missing natively.
+    # received it. The A/B that justified it: +0.0158 AUC on a 970k-action held-out set — nearly twice
+    # what going from 500 to 3150 corpus matches bought (+0.0088). On the current model it ranks 2nd
+    # of 27 by permutation importance (+0.06), behind only the end x-coordinate. NaN for shots
+    # (~1.7%); the GBM splits on missing natively.
     "outcome",
 ]
 CAT_FEATURES = ["action_cat", "phase_cat"]
@@ -36,9 +36,17 @@ def augment_context(rows: list[dict]) -> list[dict]:
                         location (opponent coords flipped 1-x / 1-y). Small recency + small dist
                         ⇒ a defender just engaged right here ⇒ pressure. Pure on-ball inference —
                         no tracking data. Only past events used (causal).
+
+    Context resets at each period boundary: StatsBomb minutes restart at 45 for the second half, so
+    carrying H1 state across would clock a NEGATIVE recency (clipped to 0 = "maximum pressure") from
+    an action that happened before the break.
     """
     last_def = {True: None, False: None}        # keyed by is_home: (minute, x, y) in that side's own frame
+    cur_period = None
     for r in rows:
+        if r["period"] != cur_period:
+            last_def = {True: None, False: None}
+            cur_period = r["period"]
         ih = bool(r["is_home"])
         opp = last_def[not ih]
         sx, sy = r["start_x"], r["start_y"]
@@ -55,7 +63,7 @@ def augment_context(rows: list[dict]) -> list[dict]:
 
 
 def featurize_match(rows: list[dict]) -> pd.DataFrame:
-    """One match's labeled SPADL rows -> feature frame (lags + context stay within the match)."""
+    """One match's labelled SPADL rows -> feature frame (lags + context stay within the match)."""
     augment_context(rows)
     df = pd.DataFrame(rows)
     if df.empty:
@@ -70,9 +78,18 @@ def featurize_match(rows: list[dict]) -> pd.DataFrame:
     df["to_goal"] = np.hypot(1.0 - df["sx"].fillna(0.5), 0.5 - df["sy"].fillna(0.5))
     df["angle_goal"] = np.arctan2(0.5 - df["sy"].fillna(0.5), (1.0 - df["sx"].fillna(0.5)).clip(lower=1e-3))
 
-    df["prev_sx"] = df["sx"].shift(1); df["prev_sy"] = df["sy"].shift(1)
-    df["lag2_sx"] = df["sx"].shift(2); df["lag2_sy"] = df["sy"].shift(2)
-    df["dt"] = (df["minute"] - df["minute"].shift(1)).clip(lower=0)
+    # Lags stay WITHIN a period, mirroring augment_context and the label windows (which stop at period
+    # boundaries): StatsBomb minutes restart at 45 after half-time, so an unguarded shift made
+    # (minute - prev_minute) negative there — clip forced dt=0 and tempo = dist/1e-3 exploded ~1000x
+    # at every restart. The first action of each period now gets NaN lags (like the first of the
+    # match), which the GBM handles natively as missing.
+    # NOTE on frames: lagged coordinates keep the ACTING team's attack frame, so when the previous
+    # action was the opponent's they are 180°-flipped relative to this row's frame. Both cases are
+    # in the training distribution; the GBM sees the mix, it is not told which is which.
+    gp = df.groupby("period", sort=False)
+    df["prev_sx"] = gp["sx"].shift(1); df["prev_sy"] = gp["sy"].shift(1)
+    df["lag2_sx"] = gp["sx"].shift(2); df["lag2_sy"] = gp["sy"].shift(2)
+    df["dt"] = (df["minute"] - gp["minute"].shift(1)).clip(lower=0)
     df["tempo"] = df["dist"] / (df["dt"] * 60.0 + 1e-3)
 
     df["is_home"] = df["is_home"].astype(int)

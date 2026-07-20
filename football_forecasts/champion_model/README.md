@@ -5,8 +5,8 @@ open data. Opponent-adjusted attack/defense strengths (goals + xG + a learned **
 of the real bracket. Everything is reproducible; the two learned models are bundled and were trained with the
 backtest tournaments held out.
 
-**What it does well:** ranks the eventual champion into a short list — across every World Cup + Euro in the data
-(2018, 2022, Euro 2020, Euro 2024) the champion landed in its **top 3 every time**, beating both a naive
+**What it does well:** ranks the eventual champion into a shortlist — across every World Cup + Euro in the data
+(WC 2018, WC 2022, Euro 2020, Euro 2024) the champion landed in its **top 3 every time**, beating both a naive
 goal-difference rule and the pre-tournament FIFA #1. And on the tournament we actually deployed it on — **World
 Cup 2026** — its #1 pick, **Spain, won**, with runner-up Argentina its #3. **What it can't do:** reliably *name*
 the winner (2/4 outright across the backtests; and one correct live call proves nothing) — the teams it ranked #1
@@ -38,8 +38,8 @@ The notebook is the readable spec — pipeline → validation → World Cup + Eu
 | file | what |
 |---|---|
 | `champion_prediction.ipynb` | the narrative: how it works, backtest, baselines, and what it can't do |
-| `model.py` | records → opponent-adjust → **empirical-Bayes** strengths → bracket Monte-Carlo (8- or 16-team) → bootstrap CIs → baselines |
-| `threat.py` + `threat_gbm.pkl` | GBM P(score within k actions); per-action ΔV = threat. 27 features over **every** non-backtest match (3 150), **leave-tournament-out** — held-out AUC **0.832** vs a textbook xT's 0.771 |
+| `model.py` | records → opponent-adjust → **empirical-Bayes** strengths → bracket Monte-Carlo (8-, 16- or 32-team) → bootstrap CIs → baselines |
+| `threat.py` + `threat_gbm.pkl` | GBM P(score within k actions); per-action ΔV = threat. 27 features, **leave-tournament-out**, fit on 2 520 of the 3 150 non-holdout matches (the other 630 are the validation split) — held-out AUC **0.831** vs a textbook xT's 0.770, and **0.826 vs 0.769** on the backtest tournaments themselves |
 | `xt.py` | textbook Markov **xT** — the location-only baseline the GBM is measured against (same action stream, same held-out split) |
 | `xg.py` + `xg_student.pkl` | StatsBomb xG when present, else the Opta-deployable **student** xG |
 | `loader.py`, `spadl.py`, `features.py` | StatsBomb events → SPADL actions → features (the threat pipeline) |

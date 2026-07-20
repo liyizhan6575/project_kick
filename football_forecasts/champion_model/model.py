@@ -11,8 +11,9 @@ From a group stage only:
                            league mean by EMPIRICAL BAYES (data-derived, not a hand-set constant), then a
                            bounded goal-difference-consistency tweak.
   4. simulate            : λ_A = avg_goals · attack_A · defWeak_B ; independent Poisson ; draw → 30' extra
-                           time (λ/3) → 50/50 penalties ; fold the real bracket (8- or 16-team) by Monte-Carlo.
-  5. bootstrap_ci        : resample each team's 3 games → honest confidence bands (3 games is a tiny sample).
+                           time (λ/3) → 50/50 penalties ; fold the real bracket (8-, 16- or 32-team —
+                           the live WC 2026 run folds a Round-of-32) by Monte-Carlo.
+  5. bootstrap_champion_ci : resample each team's 3 games → honest confidence bands (3 games is a tiny sample).
 
 n = 3 group games per team. This is illustrative, not authoritative — see the notebook's limits section.
 """
@@ -125,7 +126,15 @@ def opponent_adjusted(T):
 # ── 3 · strengths (empirical-Bayes shrink) ──────────────────────────────────────────────────────
 def eb_weight(rates, within_var, n):
     """James-Stein / EB shrink weight for one metric: observed spread s² = signal τ² + noise v(=within/n),
-    so w = τ²/(τ²+v). w→0 when the between-team spread is indistinguishable from 3-game noise. Returns (w, mean)."""
+    so w = τ²/(τ²+v). w→0 when the between-team spread is indistinguishable from 3-game noise. Returns (w, mean).
+
+    ESTIMATOR CHOICE — population variance (÷n), stated plainly. The textbook-unbiased form is
+    Bessel (÷(n−1)); with n=3 that inflates the noise estimate 1.5×, collapses τ² = s²−v toward 0,
+    and shrinks every team almost to the mean — re-run that way, the backtest degrades from 2/4
+    outright + 4/4 top-3 to 1/4 + 2/4. More decisively: the ÷n form is what produced the DEPLOYED
+    WC 2026 ratings, and this file stays the code that actually ran. So ÷n is kept as a deliberate,
+    disclosed choice: a mildly optimistic noise estimate acting as a softer regularizer, not an
+    oversight. (The bias cancels in `sig`'s z-scores — every team shares n=3.)"""
     vals = list(rates.values())
     mu = mean(vals)
     s2 = pvariance(vals) if len(vals) > 1 else 0.0
@@ -144,7 +153,8 @@ def strengths(T, adj, advanced, shrink="flat_eb"):
     w = {}
     for k in _METRICS:
         # Within-team noise and eb_weight's between-team spread are now measured on the SAME (opponent-
-        # adjusted) per-match scale, so w = tau2/(tau2+v) compares like with like.
+        # adjusted) per-match scale, so w = tau2/(tau2+v) compares like with like — and with the same
+        # ÷n estimator on both sides (see eb_weight's docstring for why ÷n, deliberately).
         per = [pvariance([mm[k] for mm in adj[t]["adj_ms"]]) for t in advanced if len(adj[t]["adj_ms"]) > 1]
         w[k], mu = eb_weight(rate[k], (mean(per) if per else 0.0), n)
         if shrink == "per_metric_eb":
@@ -178,10 +188,12 @@ def avg_goals(T, advanced):
     return gf / n if n else 1.2
 
 
-# ── 4 · bracket Monte-Carlo (general: 8- or 16-team) ────────────────────────────────────────────
+# ── 4 · bracket Monte-Carlo (general: any power-of-two bracket — 8, 16 or 32 teams) ────────────
 def bracket_order(matches):
     """Real first-knockout-round ties, ordered so a straight fold reproduces the actual tree. Handles a
-    Round-of-16 start (16 teams) or a Quarter-final start (8 teams, e.g. Copa América)."""
+    Round-of-16 start (16 teams) or a Quarter-final start (8 teams, e.g. Copa América). The 32-team
+    WC 2026 bracket doesn't come through here — its pairing list ships in wc2026_forecast.json — but
+    simulate() folds it identically."""
     stage = lambda m: m["competition_stage"]["name"]
     pair = lambda m: (m["home_team"]["home_team_name"], m["away_team"]["away_team_name"])
     present = [r for r in ("Round of 16", "Quarter-finals", "Semi-finals", "Final") if any(stage(m) == r for m in matches)]
@@ -195,6 +207,9 @@ def bracket_order(matches):
 
 
 def _poisson(rng, lam):
+    # Knuth's sampler. The truncated e is FROZEN on purpose: the deployed WC 2026 fold used exactly
+    # this constant, and the notebook's reproduce-the-deployment cross-check is bit-level — switching
+    # to math.exp would perturb draw boundaries for zero statistical gain. (λ here is ~0.3–3.)
     L, k, p = pow(2.718281828, -lam), 0, 1.0
     while True:
         k += 1
@@ -218,7 +233,10 @@ _STAGE = {16: "r16", 8: "qf", 4: "sf", 2: "final"}
 
 
 def simulate(pairings, S, mu, n=20000, seed=0):
-    """Per-team probability of reaching each round + champion."""
+    """Per-team probability of reaching each round + champion.
+
+    Every bracket team gets every stage key (0.0 included) — consumers may index
+    probs[team]["champion"] directly without guarding against a team that never won a tie."""
     rng = random.Random(seed)
     reach = defaultdict(lambda: defaultdict(int))
     play = lambda a, b: a if _win(rng, S[a], S[b], mu) else b
@@ -229,7 +247,11 @@ def simulate(pairings, S, mu, n=20000, seed=0):
                 reach[t][_STAGE[len(alive)]] += 1
             alive = [play(alive[i], alive[i + 1]) for i in range(0, len(alive), 2)]
         reach[alive[0]]["champion"] += 1
-    return {t: {k: v / n for k, v in d.items()} for t, d in reach.items()}
+    keys, s = [], len(pairings)                      # stages a team of THIS bracket can be counted at
+    while s > 1:
+        keys.append(_STAGE[s]); s //= 2
+    keys.append("champion")
+    return {t: {k: reach[t][k] / n for k in keys} for p in pairings for t in p}
 
 
 # ── 5 · bootstrap CIs (the 3-game uncertainty made explicit) ────────────────────────────────────
@@ -247,7 +269,16 @@ def bootstrap_champion_ci(T, advanced, pairings, mu, shrink="flat_eb", B=200, n=
         pr = simulate(pairings, S, mu, n=n, seed=b)
         for t in advanced:
             samples[t].append(pr.get(t, {}).get("champion", 0.0))
-    q = lambda xs, p: sorted(xs)[min(len(xs) - 1, int(p * len(xs)))]
+
+    def q(xs, p):
+        """Linear-interpolated quantile (numpy's default): the old int(p*B) nearest-rank picked the
+        (p·B+1)-th order statistic, sitting the whole band half a rank high (the "median" of 200 was
+        the 101st value)."""
+        xs = sorted(xs)
+        pos = p * (len(xs) - 1)
+        lo = int(pos)
+        hi = min(lo + 1, len(xs) - 1)
+        return xs[lo] + (xs[hi] - xs[lo]) * (pos - lo)
     return {t: (q(v, 0.05), q(v, 0.50), q(v, 0.95)) for t, v in samples.items()}
 
 

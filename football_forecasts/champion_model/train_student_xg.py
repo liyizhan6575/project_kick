@@ -2,8 +2,9 @@
 
 StatsBomb's own xG uses freeze-frame geometry (defenders, keeper) that a live Opta feed can't see. The
 student is a plain logistic model on the features Opta CAN see (distance, angle, body part, assisted,
-free-kick), fit on StatsBomb open-play shots labelled by goal, and validated against StatsBomb's xG as
-the reference floor. The 6 backtest tournaments are excluded from the fit for cleanliness.
+free-kick), fit on StatsBomb non-penalty shots (free kicks included — free_kick is a feature) labelled
+by goal, and validated against StatsBomb's xG as the reference floor. All six held-out tournaments
+(the four backtests plus Copa 2024 / AFCON 2023) are excluded from the fit for cleanliness.
 
   python train_student_xg.py     → xg_student.pkl  (+ prints student-vs-StatsBomb-xG log-loss/AUC)
 """
@@ -48,7 +49,7 @@ def main():
             sbxg.append(sh.get("statsbomb_xg") if sh.get("statsbomb_xg") is not None else np.nan)
             grp.append(gi)
     X, y, sbxg, grp = np.array(X), np.array(y), np.array(sbxg), np.array(grp)
-    print(f"· {len(X)} open-play shots from {len(set(grp))} matches · {100*y.mean():.1f}% goals")
+    print(f"· {len(X)} non-penalty shots from {len(set(grp))} matches · {100*y.mean():.1f}% goals")
 
     test = grp % 5 == 0                                       # 20% held-out MATCHES (no shot leaks between train/test)
     model = LogisticRegression(max_iter=2000, C=1.0).fit(X[~test], y[~test])

@@ -3,9 +3,10 @@
   • StatsBomb data present  -> use StatsBomb's own `statsbomb_xg` (freeze-frame-aware; the reference).
   • otherwise (e.g. Opta live) -> our STUDENT xG (xg_student.pkl): a logistic model on the features an
     Opta feed can also see (distance, angle, body part, assisted, free-kick), distilled to approximate
-    StatsBomb xG. See train_student() / the notebook for how it is fit + validated.
+    StatsBomb xG. See train_student_xg.py / the notebook for how it is fit + validated.
 
-Penalties are excluded from both (a spot-kick isn't open-play attacking quality).
+Both sum NON-PENALTY shots — free-kick and other set-piece shots included (free_kick is even a student
+feature); only the spot-kick is excluded, consistently with the goals and threat channels.
 """
 from collections import defaultdict
 from pathlib import Path
@@ -32,7 +33,8 @@ def shot_features(e: dict):
             "free_kick": int((sh.get("type") or {}).get("name") == "Free Kick")}
 
 
-def _open_play_shots(events):
+def _non_penalty_shots(events):
+    """Shot events minus penalties (free kicks and other set pieces stay in)."""
     for e in events:
         if e.get("type", {}).get("name") == "Shot":
             sh = e.get("shot", {})
@@ -44,7 +46,7 @@ def _open_play_shots(events):
 def statsbomb_match_xg(events) -> dict:
     """{team_id: summed non-penalty statsbomb_xg}."""
     out = defaultdict(float)
-    for e, sh in _open_play_shots(events):
+    for e, sh in _non_penalty_shots(events):
         out[e["team"]["id"]] += sh.get("statsbomb_xg") or 0.0
     return dict(out)
 
@@ -63,17 +65,25 @@ def student_match_xg(events) -> dict:
     """{team_id: summed non-penalty STUDENT xG} — the Opta-deployable fallback."""
     m = _load_student()
     if m is None:
-        raise FileNotFoundError("xg_student.pkl not found — run train_student() first")
+        raise FileNotFoundError("xg_student.pkl not found — run train_student_xg.py first")
     out = defaultdict(float)
-    for e, sh in _open_play_shots(events):
+    for e, sh in _non_penalty_shots(events):
+        if not e.get("location"):
+            continue        # train/serve parity: location-less shots are excluded from the fit, so
+            #                 scoring one at the (0,0) default would emit a bogus ~0 xG instead
         f = shot_features(e)
         out[e["team"]["id"]] += float(m.predict_proba([[f[k] for k in STUDENT_FEATURES]])[0, 1])
     return dict(out)
 
 
 def match_xg(events, prefer_student: bool = False) -> dict:
-    """StatsBomb xG when available, else the student. `prefer_student=True` forces the fallback (for A/B)."""
+    """StatsBomb xG when available, else the student. `prefer_student=True` forces the fallback (for A/B).
+
+    "Available" = at least one shot actually carries `statsbomb_xg`. Testing the summed dict's
+    truthiness instead would treat a feed whose Shot events lack the field as "available" and return
+    all-zero xG — the exact feed the student fallback exists for."""
     if prefer_student:
         return student_match_xg(events)
-    sb = statsbomb_match_xg(events)
-    return sb if sb else student_match_xg(events)
+    if any(sh.get("statsbomb_xg") is not None for _, sh in _non_penalty_shots(events)):
+        return statsbomb_match_xg(events)
+    return student_match_xg(events)

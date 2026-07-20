@@ -47,6 +47,9 @@ def fit_xt(rows, grid=(GRID_ROWS, GRID_COLS), eps=1e-5, max_iter=100):
     for r in rows:
         if r["start_x"] is None or r["start_y"] is None:
             continue
+        if r.get("is_own_goal"):
+            continue        # an own-goal row is a goal AGAINST the acting team, not a shot attempt —
+            #                 counting it would inflate P(goal|shot) in the conceder's defensive zones
         a = r["action"]
         if a != "shot" and a not in MOVE_ACTIONS:
             continue
@@ -72,28 +75,25 @@ def fit_xt(rows, grid=(GRID_ROWS, GRID_COLS), eps=1e-5, max_iter=100):
     p_move = moves / safe
     p_goal = np.divide(goals, shots, out=np.zeros(n), where=shots > 0)
 
-    # T[i,j] = P(a move from i completes into j), normalised by ALL attempts from i so the shortfall
-    # (failed moves) acts as a turnover penalty rather than being renormalised away.
+    # T[i,j] = P(a move from i completes into j), normalised by ALL attempts from i (`moves`) so the
+    # shortfall (failed moves) acts as a turnover penalty rather than being renormalised away.
     T = np.zeros((n, n))
     done = is_move & ok
     np.add.at(T, (start[done], end[done]), 1.0)
-    attempts = np.bincount(start[is_move], minlength=n).astype(float)
-    T /= np.where(attempts == 0, 1.0, attempts)[:, None]
+    T /= np.where(moves == 0, 1.0, moves)[:, None]
 
     reward = p_shot * p_goal
     xt = np.zeros(n)
-    for it in range(max_iter):
+    for it in range(1, max_iter + 1):
         nxt = reward + p_move * (T @ xt)
         diff = np.max(np.abs(nxt - xt))
         xt = nxt
         if diff < eps:
-            break
-    else:
-        it, diff = max_iter, diff
+            break                       # `it` = iterations actually run, converged or not
 
     return {"surface": xt.reshape(n_rows, n_cols), "p_shot": p_shot.reshape(n_rows, n_cols),
             "p_goal": p_goal.reshape(n_rows, n_cols), "p_move": p_move.reshape(n_rows, n_cols),
-            "T": T, "iterations": it + 1, "residual": float(diff), "n_actions": int(total.sum())}
+            "T": T, "iterations": it, "residual": float(diff), "n_actions": int(total.sum())}
 
 
 def xt_value(surface, xs, ys):

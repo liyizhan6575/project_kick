@@ -1,8 +1,8 @@
 """Per-action THREAT = our GBM's estimate of P(the team scores within the next k on-ball actions),
 credited as the positive value-add of each action: threat_i = max(0, V_i - V_{i-1}) for consecutive
-same-team non-shot actions. This is the deployed "GBM > xT" model (held-out AUC printed by
-train_threat_gbm.py); the .pkl bundled here was retrained with all six backtest tournaments HELD OUT
-(no leakage).
+same-team, same-period non-shot actions. This is the deployed "GBM > xT" model (held-out AUC printed
+by train_threat_gbm.py); the bundled .pkl was trained with all six held-out tournaments excluded —
+the four backtests plus Copa 2024 and AFCON 2023 (no leakage).
 """
 from pathlib import Path
 
@@ -50,7 +50,9 @@ def action_values(feed: dict):
     if df.empty:
         return df
     df["V"] = gbm.predict_proba(df[feat])[:, 1]
-    same = df["team"].eq(df["team"].shift(1))
+    # ΔV only between consecutive same-team actions IN THE SAME PERIOD — label generation stops at
+    # period boundaries (spadl.generate_labels), so crediting a half-time V jump would invent threat.
+    same = df["team"].eq(df["team"].shift(1)) & df["period"].eq(df["period"].shift(1))
     dv = (df["V"] - df["V"].shift(1)).where(same, 0.0).clip(lower=0.0)
     df["threat"] = np.where(df["action"].eq("shot"), 0.0, dv.fillna(0.0))
     return df

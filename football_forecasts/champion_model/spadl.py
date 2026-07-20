@@ -1,6 +1,6 @@
 """SPADL extractor + k-action value-label generator for the threat model.
 
-Operates on the normalized **signal dict** the loader produces (`loader.load_statsbomb`
+Operates on the normalised **signal dict** the loader produces (`loader.load_statsbomb`
 for StatsBomb open data; the production Opta path shares this schema, but its adapter and
 feed are proprietary and not shipped here) — one normalizer, identical semantics across feeds.
 
@@ -47,6 +47,9 @@ def signals_to_spadl(signals: list[dict], home_id, away_id) -> list[dict]:
     for sig in signals:
         st  = sig.get("signal_type")
         tid = sig.get("type_id")
+        if (sig.get("period") or sig.get("period_id")) == 5:
+            continue        # penalty shootout (period 5 on both feeds) — not open play; its "shots"
+            #                 would enter training as forced-negative labels (pens can't set is_goal)
         if st in SKIP_SIGNALS:
             continue
         if tid is None and st == "CHAIN_UPDATE":           # carry -> fold out
@@ -139,7 +142,7 @@ def generate_labels(rows: list[dict], home_id, away_id,
 
 # Pitch + "impactful carry" thresholds. We credit a carry only when the ball is carried a
 # meaningful distance TOWARD GOAL (FBref/StatsBomb "progressive carry" convention) — a sideways
-# or backward carry isn't impactful even if long. Measured in real metres (mixed-axis normalized
+# or backward carry isn't impactful even if long. Measured in real metres (mixed-axis normalised
 # distance is wrong: 0.05 in x ≈ 5.25m but 0.05 in y ≈ 3.4m).
 PITCH_L, PITCH_W = 105.0, 68.0
 CARRY_PROG_OWN_M = 10.0     # from own half:      ≥ 10m toward goal
@@ -155,7 +158,7 @@ def _goal_dist_m(x, y):
 
 def _impactful_carry(pex, pey, csx, csy) -> bool:
     """Carry is credited iff it advances the ball enough TOWARD goal (location-scaled),
-    or carries it into the box with forward progress."""
+    or ends in the box with any forward progress (a short carry inside the box still counts)."""
     prog = _goal_dist_m(pex, pey) - _goal_dist_m(csx, csy)        # metres gained toward goal
     if prog >= (CARRY_PROG_OWN_M if pex < 0.5 else CARRY_PROG_OPP_M):
         return True
@@ -183,6 +186,7 @@ def add_inferred_carries(rows: list[dict]) -> list[dict]:
             if same and None not in (pex, pey, csx, csy) and not cur["is_delivery"]:
                 if _impactful_carry(pex, pey, csx, csy):
                     out.append({
+                        "event_id": None,                 # inferred, not observed — no feed event to map to
                         "minute": cur["minute"], "period": cur["period"],
                         "team": cur["team"], "is_home": cur["is_home"],
                         "player_id": cur["player_id"], "chain_id": cur["chain_id"],
@@ -199,7 +203,7 @@ def add_inferred_carries(rows: list[dict]) -> list[dict]:
 
 def build_labeled(feed: dict, k: int = 10, max_gap_sec: float = 25.0,
                   with_carries: bool = False) -> list[dict]:
-    """Convenience: a `{home_id, away_id, signals}` feed dict -> labeled SPADL rows.
+    """Convenience: a `{home_id, away_id, signals}` feed dict -> labelled SPADL rows.
 
     `with_carries=True` re-inserts inferred carries (shared algorithm, both feeds) so ball
     progression gets credited. Labels (`scores_next_k`, `concedes_next_k`) are then computed
