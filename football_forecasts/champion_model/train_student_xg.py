@@ -8,6 +8,7 @@ the reference floor. The 6 backtest tournaments are excluded from the fit for cl
   python train_student_xg.py     → xg_student.pkl  (+ prints student-vs-StatsBomb-xG log-loss/AUC)
 """
 import json
+import os
 from pathlib import Path
 
 import joblib
@@ -17,7 +18,7 @@ from sklearn.metrics import log_loss, roc_auc_score
 
 from xg import shot_features, STUDENT_FEATURES
 
-SB = Path("/home/liyi/Documents/project_kick/kick_lab/data/statsbomb_open_data/data")
+SB = Path(os.environ.get("SB_ROOT", "/path/to/statsbomb_open_data/data"))   # or export SB_ROOT
 HOLDOUT = [("43", "3"), ("43", "106"), ("55", "43"), ("55", "282"), ("223", "282"), ("1267", "107")]
 N_MATCHES = 900
 

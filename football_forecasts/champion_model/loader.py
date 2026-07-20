@@ -7,6 +7,19 @@ the featurizer expects: 1=long/high, 2=cross, 4=through-ball.
 
 home_id/away_id are inferred from the first two team-ids in event order (not the official home/away
 designation); they feed only the `is_home` feature, derived identically at train and inference time.
+
+DELIBERATE OMISSIONS — this adapter is capped by what Opta ALSO provides, so the model never learns a
+signal it would lose in production:
+  * `Pressure` is dropped because the Opta feed has no equivalent. `features.augment_context` therefore
+    reconstructs a defender-pressure PROXY from on-ball defensive actions instead. Using StatsBomb's
+    real Pressure events would train a model that cannot be deployed — the parity rule outranks it.
+  * The gk_* actions are likewise unmapped (StatsBomb `Goal Keeper` events); the model is on-ball only.
+
+FEED FACTS worth knowing before you plot or featurize:
+  * Only Pass, Carry and Shot carry an end location; every other action is a POINT event whose end
+    defaults to its start. Anything drawing actions as arrows must handle that or render nothing.
+  * The set-piece qualifiers `spadl.DELIVERY_QUALS` keys on (5/6/107/124/279) are Opta-only and never
+    set here, so `is_delivery` is always False and `phase_origin` always "open_play" on this feed.
 """
 from __future__ import annotations
 
@@ -15,6 +28,11 @@ import json
 # StatsBomb event-type name -> Opta-style type_id (only the on-ball actions the model uses)
 _TYPE = {"Pass": 1, "Dribble": 3, "Ball Recovery": 49, "Interception": 8, "Clearance": 12,
          "Block": 74, "Miscontrol": 61, "Dispossessed": 50, "Foul Committed": 4}
+
+# StatsBomb files tackles and aerials as `Duel` events with a sub-type, so they need unpacking rather
+# than a flat name lookup. Opta exposes both, so including them keeps feed parity.
+_TACKLE_WON = {"Won", "Success In Play", "Success Out"}
+_INTERCEPTION_WON = {"Won", "Success", "Success In Play", "Success Out"}
 
 
 def load_statsbomb(path) -> dict:
@@ -67,9 +85,31 @@ def load_statsbomb(path) -> dict:
         elif tn == "Dribble":
             sig["type_id"] = 3
             sig["outcome"] = 1 if (e["dribble"].get("outcome") or {}).get("name") == "Complete" else 0
+        elif tn == "Duel":
+            d = e.get("duel") or {}
+            dtype = (d.get("type") or {}).get("name") or ""
+            if dtype == "Tackle":
+                sig["type_id"] = 7                                   # SPADL 'tackle'
+                sig["outcome"] = int((d.get("outcome") or {}).get("name") in _TACKLE_WON)
+            elif dtype.startswith("Aerial"):
+                sig["type_id"] = 44                                  # SPADL 'aerial'
+                sig["outcome"] = 0        # StatsBomb logs only the LOSER of an aerial ("Aerial Lost")
+            else:
+                continue                                             # 50/50s and other duel flavours
         elif tn in _TYPE:
             sig["type_id"] = _TYPE[tn]
-            sig["outcome"] = 1
+            # Success/failure where StatsBomb actually records it. Blanket outcome=1 was wrong for
+            # interceptions (34% are Lost In Play / Lost Out) and ball recoveries (8.5% carry
+            # recovery_failure); miscontrol and dispossessed are failures by definition.
+            if tn == "Interception":
+                sig["outcome"] = int((e.get("interception") or {}).get("outcome", {}).get("name")
+                                     in _INTERCEPTION_WON)
+            elif tn == "Ball Recovery":
+                sig["outcome"] = int(not (e.get("ball_recovery") or {}).get("recovery_failure", False))
+            elif tn in ("Miscontrol", "Dispossessed"):
+                sig["outcome"] = 0
+            else:
+                sig["outcome"] = 1
         else:
             continue
         sigs.append(sig)

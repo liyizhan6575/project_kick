@@ -19,7 +19,7 @@ football its xG/threat components are calibrated on — not on confederation cha
 ```bash
 pip install -r requirements.txt
 # download StatsBomb open data:  git clone https://github.com/statsbomb/open-data
-# then edit SB_ROOT in champion_prediction.ipynb (and the train_*.py scripts) to point at open-data/data
+export SB_ROOT=/path/to/open-data/data      # the notebook and both train_*.py read this
 jupyter notebook champion_prediction.ipynb
 ```
 
@@ -39,7 +39,7 @@ The notebook is the readable spec — pipeline → validation → World Cup + Eu
 |---|---|
 | `champion_prediction.ipynb` | the narrative: how it works, backtest, baselines, and what it can't do |
 | `model.py` | records → opponent-adjust → **empirical-Bayes** strengths → bracket Monte-Carlo (8- or 16-team) → bootstrap CIs → baselines |
-| `threat.py` + `threat_gbm.pkl` | GBM P(score within k actions); per-action ΔV = threat. Retrained **leave-tournament-out** |
+| `threat.py` + `threat_gbm.pkl` | GBM P(score within k actions); per-action ΔV = threat. 27 features over **every** non-backtest match (3 150), **leave-tournament-out** — held-out AUC **0.832** vs a textbook xT's 0.771 |
 | `xt.py` | textbook Markov **xT** — the location-only baseline the GBM is measured against (same action stream, same held-out split) |
 | `xg.py` + `xg_student.pkl` | StatsBomb xG when present, else the Opta-deployable **student** xG |
 | `loader.py`, `spadl.py`, `features.py` | StatsBomb events → SPADL actions → features (the threat pipeline) |

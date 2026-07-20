@@ -5,6 +5,7 @@ k=10 on-ball actions). This is the "GBM > xT" model; the notebook shows the held
   python train_threat_gbm.py     → threat_gbm.pkl
 """
 import json
+import os
 import time
 from pathlib import Path
 
@@ -16,8 +17,16 @@ import spadl
 import features as F
 from loader import load_statsbomb
 
-SB = Path("/home/liyi/Documents/project_kick/kick_lab/data/statsbomb_open_data/data")   # edit to your StatsBomb path
-K, N_TRAIN = 10, 500
+SB = Path(os.environ.get("SB_ROOT", "/path/to/statsbomb_open_data/data"))   # or export SB_ROOT
+K = 10
+
+# Corpus = EVERY non-holdout match. A learning curve on a fixed held-out set (630 matches) showed the
+# score still climbing at the full corpus and never flattening:
+#     400 matches 0.8071 · 800 0.8122 · 1600 0.8135 · 2520 0.8159 AUC
+# so the old 500-match cap was leaving ~0.009 AUC unused. The hyperparameters below are NOT changed:
+# 400 trees looked like a binding cap, but given max_iter=1000 the fit runs to 504 trees and scores
+# 0.8158 — no better — so it is convergence, not starvation. lr=0.10 is worse (0.8137).
+N_TRAIN = None                      # None = all of them; set an int to subsample for a quick run
 NAMES = {("43", "3"): "WC2018", ("43", "106"): "WC2022", ("55", "43"): "Euro2020",
          ("55", "282"): "Euro2024", ("223", "282"): "Copa2024", ("1267", "107"): "AFCON2023"}
 HOLDOUT = list(NAMES)                       # every backtest tournament excluded from training
@@ -26,7 +35,9 @@ HOLDOUT = list(NAMES)                       # every backtest tournament excluded
 def main():
     exclude = {m["match_id"] for comp, s in HOLDOUT for m in json.load(open(SB / "matches" / comp / f"{s}.json"))}
     print(f"· holding out {len(exclude)} matches ({len(HOLDOUT)} backtest tournaments)")
-    ids = [m for m in sorted(int(p.stem) for p in (SB / "events").glob("*.json")) if m not in exclude][:N_TRAIN]
+    ids = [m for m in sorted(int(p.stem) for p in (SB / "events").glob("*.json")) if m not in exclude]
+    if N_TRAIN:
+        ids = ids[:N_TRAIN]
 
     frames, t, ok = [], time.time(), 0
     for idx, mid in enumerate(ids):
