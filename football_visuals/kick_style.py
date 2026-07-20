@@ -779,10 +779,15 @@ def kick_smart_labels(ax, xy, labels, eps=None, tight=4, accent=None,
 
 
 # ── magnitude-surface helpers: two options (grid heatmap / contour) ────────────
-def kick_heatmap(ax, x_edges, y_edges, z, cmap=KICK_SEQ, edge=False):
+def kick_heatmap(ax, x_edges, y_edges, z, cmap=KICK_SEQ, edge=False, norm=None):
     """Grid-cell heatmap (blocky zones) — default for threat / xT surfaces. Cells abut with no
-    separator (edge=False) so the surface reads clean; pass edge=True for thin figure-tone gridlines."""
-    return ax.pcolormesh(x_edges, y_edges, z, cmap=cmap, alpha=0.92, zorder=1,
+    separator (edge=False) so the surface reads clean; pass edge=True for thin figure-tone gridlines.
+
+    `norm` takes a matplotlib Normalize for value surfaces that are heavily SKEWED (xT, threat: ~0
+    over most of the pitch with a sharp peak at goal), where a linear ramp reads as flat dark. A
+    PowerNorm(gamma≈0.45) spreads the low-mid range so the gradient shows everywhere; the colourbar
+    renders the non-linear ticks, so it stays honest. Default None = plain linear scaling."""
+    return ax.pcolormesh(x_edges, y_edges, z, cmap=cmap, alpha=0.92, zorder=1, norm=norm,
                          edgecolors=(KICK["figure"] if edge else "face"),
                          linewidth=(0.6 if edge else 0))
 

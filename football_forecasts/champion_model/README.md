@@ -25,6 +25,10 @@ jupyter notebook champion_prediction.ipynb
 
 > The bundled weights were pickled with **scikit-learn 1.8 / numpy 2.4** (Python 3.13). If your environment
 > can't load them (numpy 1.x can't unpickle them), regenerate with `train_threat_gbm.py` / `train_student_xg.py`.
+>
+> The notebook's figures render through the repo's house visual standard
+> ([`football_visuals/kick_style.py`](../../football_visuals)), so run it from a clone of the whole
+> repository rather than this folder alone. The model code itself has no such dependency.
 
 The notebook is the readable spec — pipeline → validation → World Cup + Euro backtest + baselines → the live
 **World Cup 2026** forecast → honest limits.
@@ -36,6 +40,7 @@ The notebook is the readable spec — pipeline → validation → World Cup + Eu
 | `champion_prediction.ipynb` | the narrative: how it works, backtest, baselines, and what it can't do |
 | `model.py` | records → opponent-adjust → **empirical-Bayes** strengths → bracket Monte-Carlo (8- or 16-team) → bootstrap CIs → baselines |
 | `threat.py` + `threat_gbm.pkl` | GBM P(score within k actions); per-action ΔV = threat. Retrained **leave-tournament-out** |
+| `xt.py` | textbook Markov **xT** — the location-only baseline the GBM is measured against (same action stream, same held-out split) |
 | `xg.py` + `xg_student.pkl` | StatsBomb xG when present, else the Opta-deployable **student** xG |
 | `loader.py`, `spadl.py`, `features.py` | StatsBomb events → SPADL actions → features (the threat pipeline) |
 | `train_threat_gbm.py`, `train_student_xg.py` | reproduce the two learned models (both hold out the backtest tournaments) |
