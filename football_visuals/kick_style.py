@@ -114,9 +114,14 @@ def _register_fonts(substr):
                     pass
     return found
 _HAS_CHAKRA = _register_fonts("chakrapetch")
+_HAS_INTER = _register_fonts("inter")
 # The stack's PREFERENCE order is a token; which of it resolves is a property of this machine, so the
-# concrete list is decided here — drop the display face when it isn't installed.
-KICK_FONT = list(KICK_FONT_STACK) if _HAS_CHAKRA else list(KICK_FONT_STACK[1:])
+# concrete list is decided here — drop a face when it isn't installed, rather than leaving it in the
+# family list and letting matplotlib warn "Font family not found" on every single text call that
+# requests it (previously: KICK_FONT_STACK[1:] always kept "Inter" even when _register_fonts never
+# checked for it at all, so a machine without Inter installed warned on every kick_checker number).
+KICK_FONT = ([n for has, n in ((_HAS_CHAKRA, "Chakra Petch"), (_HAS_INTER, "Inter")) if has]
+            + ["DejaVu Sans"])
 
 
 def apply_kick_style():
