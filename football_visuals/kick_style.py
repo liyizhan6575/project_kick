@@ -574,8 +574,12 @@ def kick_flat_legend(fig, handles, labels=None, loc="bottom", ncol=None, fontsiz
         labels = [h.get_label() for h in handles]
     ncol = ncol or (1 if loc == "top-left" else len(handles))   # top-left stacks vertically; bottom runs flat
     kw = dict(ncol=ncol, frameon=False, fontsize=fontsize, labelcolor=W(0.72),
-              columnspacing=2.0, handletextpad=0.6, borderpad=0)   # no inner pad → the TEXT ink,
-    #   not the (invisible) frame box, is what the measure-and-shift lands on the golden margin
+              columnspacing=2.0, handletextpad=0.6, borderpad=0,   # no inner pad → the TEXT ink,
+              handlelength=1.3, handleheight=1.3)   # square handles — kick_swatch's own docstring
+    #   not the (invisible) frame box, is what the measure-and-shift lands on the golden margin.
+    #   Matplotlib's default handlelength/handleheight draw a kick_swatch as a flat wide bar rather
+    #   than the square it's designed to be — kick_inside_legend already carries this fix; this was
+    #   the one house legend helper that didn't (found 2026-08-29, via pitch_pilot's walkthrough).
     Wf, Hf = fig.get_size_inches()
     if loc == "bottom":
         yy = (KICK_MARGIN_IN / Hf) if y is None else y            # lower edge on the house margin
