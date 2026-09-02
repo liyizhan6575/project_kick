@@ -44,8 +44,14 @@ margin is **0.3938 u** — the same 2.77% of frame width in both media.
 Render the example from the repository root:
 
 ```bash
-manim -pqh football_visuals/animations/example_scene.py VoronoiFrameScene
+/usr/bin/uv sync --project football_visuals/animations --locked
+/usr/bin/uv run --project football_visuals/animations --frozen \
+  manim -pqh football_visuals/animations/example_scene.py VoronoiFrameScene
 ```
+
+The animation environment is deliberately separate from the repository-root
+analysis environment: Manim 0.19 requires NumPy 2.1 or newer, while the
+validated notebook/model stack remains on NumPy 1.26 for compatibility.
 
 ## Two deliberate decoupling choices
 

@@ -6,7 +6,16 @@
 
 The goal of this project is to explore how ideas from **data science, computer science, mathematics, and physics** can be used to better understand football.
 
-To install the Python dependencies used by the notebooks and by [`football_visuals/`](./football_visuals) (the house plotting style and its Manim animations), run `pip install -r requirements.txt`.
+The repository uses reproducible, project-local [uv](https://docs.astral.sh/uv/)
+environments. Install the notebook and plotting stack from the repository root:
+
+```bash
+/usr/bin/uv sync --locked
+```
+
+Manim is isolated because its NumPy requirement conflicts with the validated
+analysis/model stack. Install or run it through the animation subproject shown
+in [`football_visuals/README.md`](./football_visuals/README.md).
 
 ## 1. Repository Structure
 

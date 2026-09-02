@@ -1,0 +1,33 @@
+[project]
+name = "project-kick"
+version = "0.0.0"
+description = "Football analytics and applied science"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "numpy==1.26.4",
+    "pandas==2.3.3",
+    "scipy==1.15.2",
+    "matplotlib==3.10.7",
+    "seaborn==0.13.2",
+    "mplsoccer==1.6.1",
+    "scikit-learn==1.7.2",
+    "xgboost==3.1.2",
+    "torch==2.11.0+cu128",
+    "joblib==1.5.2",
+    "networkx==3.4.2",
+    "tqdm==4.67.1",
+]
+
+[dependency-groups]
+dev = ["ipykernel==6.31.0"]
+
+[tool.uv]
+package = false
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu128" }
